@@ -1,0 +1,194 @@
+PROJECT: PH_Adjustment_Syrup
+TITLE: Data Sources & Feature Engineering
+
+--------------------------------------------------
+OVERVIEW:
+This dataset integrates formulation variables, process parameters, and mixing conditions from an industrial syrup preparation process.
+
+The objective is to predict final pH and determine whether the batch meets approval criteria, ensuring product quality and consistency.
+
+--------------------------------------------------
+DATA SOURCES AND VARIABLE ORIGIN:
+
+1. FORMULATION / RECIPE SYSTEM
+Variables:
+- api_pct
+- citrate_buffer_pct
+- citric_acid_pct
+- sweetener_pct
+- preservative_pct
+
+Taken from:
+Batch formulation records and recipe management systems.
+
+Reason:
+Ingredient proportions directly determine chemical balance and final pH of the solution.
+
+--------------------------------------------------
+2. WATER QUALITY / PROCESS INPUT
+Variables:
+- water_ph
+
+Taken from:
+Water treatment system and quality control measurements.
+
+Reason:
+Initial water pH significantly influences final mixture behavior and required adjustment.
+
+--------------------------------------------------
+3. RAW MATERIAL HISTORY / TRACEABILITY
+Variables:
+- prev_lot_ph
+
+Taken from:
+Previous lot quality records and batch history logs.
+
+Reason:
+Previous batch behavior provides insight into variability and potential drift in raw materials.
+
+--------------------------------------------------
+4. MIXING PROCESS PARAMETERS
+Variables:
+- mixing_temp_c
+- mixing_time_min
+- agitation_rpm
+
+Taken from:
+Mixing equipment control systems and process monitoring logs.
+
+Reason:
+Temperature, mixing time, and agitation directly affect dissolution, reaction rate, and uniformity.
+
+--------------------------------------------------
+5. PROCESS SEQUENCE CONTROL
+Variables:
+- addition_order
+
+Taken from:
+Batch execution records and standard operating procedures.
+
+Reason:
+The order of ingredient addition affects chemical interactions and final stability of the mixture.
+
+--------------------------------------------------
+6. TARGET VARIABLES (QUALITY CONTROL)
+Variables:
+- final_ph
+- lot_approved
+
+Taken from:
+Final quality control measurements and release criteria.
+
+Reason:
+Final pH determines whether the batch meets specifications. Approval indicates compliance with quality standards.
+
+--------------------------------------------------
+VARIABLE-BY-VARIABLE SUMMARY:
+
+api_pct
+Taken from:
+Formulation records
+Why it was included:
+Active ingredient concentration influences chemical balance.
+
+citrate_buffer_pct
+Taken from:
+Formulation system
+Why it was included:
+Buffers stabilize pH and resist variation.
+
+citric_acid_pct
+Taken from:
+Formulation system
+Why it was included:
+Directly lowers pH and drives acidity.
+
+sweetener_pct
+Taken from:
+Formulation records
+Why it was included:
+May indirectly affect solution properties.
+
+preservative_pct
+Taken from:
+Formulation records
+Why it was included:
+Impacts stability and chemical interactions.
+
+water_ph
+Taken from:
+Water quality system
+Why it was included:
+Initial condition of the base solution.
+
+prev_lot_ph
+Taken from:
+Batch history
+Why it was included:
+Captures variability and drift from previous production.
+
+mixing_temp_c
+Taken from:
+Process control system
+Why it was included:
+Affects reaction kinetics and solubility.
+
+mixing_time_min
+Taken from:
+Process logs
+Why it was included:
+Ensures proper integration of components.
+
+agitation_rpm
+Taken from:
+Equipment monitoring
+Why it was included:
+Impacts mixing efficiency and uniformity.
+
+addition_order
+Taken from:
+Batch execution records
+Why it was included:
+Sequence affects chemical interactions.
+
+final_ph
+Taken from:
+Quality control measurement
+Why it was included:
+Primary quality parameter.
+
+lot_approved
+Taken from:
+Quality release decision
+Why it was included:
+Defines whether the batch meets specifications.
+
+--------------------------------------------------
+FEATURE ENGINEERING LOGIC:
+
+The dataset combines formulation chemistry, process control, and historical variability to model pH behavior.
+
+Each variable represents a controllable or measurable factor influencing final product quality.
+
+--------------------------------------------------
+BUSINESS LOGIC:
+
+Final pH is not random.
+
+It is driven by formulation balance, water conditions, process parameters, and execution sequence.
+
+Understanding these relationships allows better control and fewer rejected batches.
+
+--------------------------------------------------
+GOAL:
+
+Predict and control final pH to:
+- Reduce batch rejection
+- Improve consistency
+- Optimize formulation and mixing conditions
+- Support process standardization
+
+--------------------------------------------------
+NOTE:
+
+Data originates from an industrial batch process environment, integrating formulation systems, process control data, and quality control measurements.
