@@ -18,10 +18,10 @@ This project builds a **pre-batch risk classifier**: given the planned recipe an
 
 ## 📊 Dataset
 
-- **1,500 pharmaceutical batch records** from an oral liquid manufacturing line
+- **1,847 pharmaceutical batch records** from an oral liquid manufacturing line across four formulation campaigns
 - **Target:** `lot_approved` (binary) — 1 = final pH within 4.5–5.5 specification
-- **Class balance:** 40.1% approved (moderately imbalanced — 59.9% failed pH spec)
-- **Final pH range:** 1.96–6.68 (specification window: 4.5–5.5)
+- **Class balance:** 41.4% approved (moderately imbalanced — 58.6% failed pH spec)
+- **Final pH range:** 1.89–6.73 (specification window: 4.5–5.5)
 
 | Layer | Feature | Description |
 |-------|---------|-------------|
@@ -34,7 +34,7 @@ This project builds a **pre-batch risk classifier**: given the planned recipe an
 | Sequence | `addition_order` | 1=Buffer→Acid→API / 2=Acid→Buffer / 3=API→Buffer |
 
 **Key EDA findings:**
-- Addition order 2 (Acid→Buffer→API) achieves only 32.6% approval vs 44.3% for order 1 — sequence matters chemically, not just operationally
+- Addition order 2 (Acid→Buffer→API) achieves only 34.6% approval vs 45.0% for order 1 — sequence matters chemically, not just operationally
 - Previous lot pH at the lower boundary (≤4.6) measurably increases next-batch deviation risk
 - Final pH distribution shows a cluster of lots near 4.0 — slightly below spec — indicating systematic under-buffering
 
@@ -46,7 +46,7 @@ This project builds a **pre-batch risk classifier**: given the planned recipe an
 
 pH deviation is not a linear problem. High citric acid combined with high buffer produces a different outcome than high acid with low buffer. These interaction effects are the mechanism — and they are exactly what tree-based ensembles are designed to capture.
 
-A single Decision Tree trained on the same data achieves AUC 0.776. The Random Forest (300 trees, each trained on a random data and feature subset) reaches AUC 0.908. The 13-point gap is not luck — it is the variance reduction effect of ensemble averaging. Individual trees overfit the formulation complexity; the ensemble generalizes.
+A single Decision Tree trained on the same data achieves AUC 0.746. The Random Forest (300 trees, each trained on a random data and feature subset) reaches AUC 0.918. The 17-point gap is not luck — it is the variance reduction effect of ensemble averaging. Individual trees overfit the formulation complexity; the ensemble generalizes.
 
 **Why no scaling:** Random Forest uses threshold splits, not distances. A concentration in % and a temperature in °C compete on equal footing — no StandardScaler needed.
 
@@ -58,19 +58,19 @@ A single Decision Tree trained on the same data achieves AUC 0.776. The Random F
 
 | Metric | Random Forest | Single Decision Tree |
 |--------|--------------|---------------------|
-| Test Accuracy | 82.7% | 78.0% |
-| ROC-AUC | **0.908** | 0.776 |
-| F1 (Approved) | 79.3% | — |
-| Recall (Approved) | 82.3% | — |
+| Test Accuracy | 84.1% | 78.3% |
+| ROC-AUC | **0.918** | 0.746 |
+| F1 (Approved) | 80.8% | — |
+| Recall (Approved) | 80.4% | — |
 
-**Confusion matrix (450 test batches):**
+**Confusion matrix (555 test batches):**
 
 | | Pred: Fail | Pred: Pass |
 |---|---|---|
-| **Actual: Fail** | 223 (TN) ✅ | 46 (FP) |
-| **Actual: Pass** | 32 (FN) | 149 (TP) ✅ |
+| **Actual: Fail** | 282 (TN) ✅ | 43 (FP) |
+| **Actual: Pass** | 45 (FN) | 185 (TP) ✅ |
 
-32 false negatives — batches predicted to pass that would actually fail. In a regulatory context, each FN is a potential deviation event that the model didn't flag. Lowering the classification threshold from 0.5 reduces FN at the cost of more FP (unnecessary interventions).
+45 false negatives — batches predicted to pass that would actually fail. In a regulatory context, each FN is a potential deviation event that the model didn't flag. Lowering the classification threshold from 0.5 reduces FN at the cost of more FP (unnecessary interventions).
 
 ---
 
@@ -80,14 +80,14 @@ Both Gini and Permutation importance tell the same story:
 
 | Feature | Gini | Permutation |
 |---------|------|-------------|
-| `citric_acid_pct` | **26.1%** | **Δ −23.6%** |
-| `citrate_buffer_pct` | **21.0%** | **Δ −17.5%** |
-| `prev_lot_ph` | 7.5% | Δ −3.2% |
-| `agitation_rpm` | 8.1% | Δ −1.9% |
-| `mixing_time_min` | 7.2% | Δ −1.2% |
-| `water_ph` / `temp` / rest | combined 30% | Δ <1.5% each |
+| `citric_acid_pct` | **23.7%** | **Δ −24.2%** |
+| `citrate_buffer_pct` | **21.6%** | **Δ −17.7%** |
+| `prev_lot_ph` | 9.2% | Δ −3.8% |
+| `water_ph` | 8.4% | Δ −2.9% |
+| `mixing_time_min` | 7.5% | Δ −3.1% |
+| `agitation_rpm` / `temp` / rest | combined 29% | Δ <1.7% each |
 
-**The formulation insight:** citric acid and citrate buffer together account for 47% of Gini importance and dominate permutation importance by a wide margin. The ratio between these two — not their individual values — determines the pH outcome. This is exactly what physical chemistry predicts.
+**The formulation insight:** citric acid and citrate buffer together account for 45% of Gini importance and dominate permutation importance by a wide margin. The ratio between these two — not their individual values — determines the pH outcome. This is exactly what physical chemistry predicts.
 
 **The process insight:** agitation and mixing time matter, but far less than the recipe. You cannot fix a bad formulation with better process conditions (see Scenario C).
 
@@ -98,12 +98,12 @@ Both Gini and Permutation importance tell the same story:
 ```
 PH_Adjustment_Syrup/
 ├── 06_RF_PH_Adjustment.ipynb  # Notebook (no outputs)
-├── rf_raw_data.csv            # Sample dataset (250 rows)
+├── rf_raw_data.csv            # Complete dataset (1,847 batches)
 ├── README.md
 └── requirements.txt
 ```
 
-> 📦 **Full Project Pack** — complete dataset (1,500 batches), notebook with full outputs including Gini vs Permutation comparison charts, presentation deck (PPTX + PDF), and `app.py` pre-batch risk simulator available on [Gumroad](https://lozanolsa.gumroad.com).
+> 📦 **Full Project Pack** — complete dataset (1,847 batches), notebook with full outputs including Gini vs Permutation comparison charts, presentation deck (PPTX + PDF), and `app.py` pre-batch risk simulator available on [Gumroad](https://lozanolsa.gumroad.com).
 
 ---
 
@@ -121,11 +121,11 @@ jupyter notebook 06_RF_PH_Adjustment.ipynb
 
 ## 💡 Key Learnings
 
-1. **Ensemble beats single tree by design, not by chance** — the jump from AUC 0.776 (DT) to 0.908 (RF) demonstrates the mechanics of bagging: many imperfect trees, each seeing different data, produce a collective vote that generalizes where any individual tree would overfit.
+1. **Ensemble beats single tree by design, not by chance** — the jump from AUC 0.746 (DT) to 0.918 (RF) demonstrates the mechanics of bagging: many imperfect trees, each seeing different data, produce a collective vote that generalizes where any individual tree would overfit.
 2. **Two importance measures that agree give high confidence** — Gini and Permutation use different computational approaches and answer slightly different questions. When both name the same top features, the signal is real, not an artifact of either method's bias.
 3. **Process corrections cannot fix a formulation root cause** — Scenario C shows this clearly: increasing buffer and agitation on a 1.7% citric acid formula lowers approval probability from 11.7% to 1.0%. The acid concentration must be addressed at the recipe level.
 4. **The previous lot effect is underappreciated** — `prev_lot_ph` carries 7.5% Gini importance. Line conditioning effects are real in liquid manufacturing, and they're rarely captured in traditional process control. This model surfaces them.
-5. **Addition order is chemistry, not just procedure** — the 11.7 percentage-point approval rate difference between order 1 and order 2 isn't an operational preference — it reflects real differences in acid-buffer equilibration kinetics. The model learned what the chemistry textbook says.
+5. **Addition order is chemistry, not just procedure** — the 10.4 percentage-point approval rate difference between order 1 and order 2 isn't an operational preference — it reflects real differences in acid-buffer equilibration kinetics. The model learned what the chemistry textbook says.
 
 ---
 

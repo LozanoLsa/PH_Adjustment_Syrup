@@ -1,194 +1,55 @@
-PROJECT: PH_Adjustment_Syrup
+PROJECT: 06_Random_Forest_SUP
 TITLE: Data Sources & Feature Engineering
 
 --------------------------------------------------
 OVERVIEW:
-This dataset integrates formulation variables, process parameters, and mixing conditions from an industrial syrup preparation process.
-
-The objective is to predict final pH and determine whether the batch meets approval criteria, ensuring product quality and consistency.
+This dataset contains 1,847 pharmaceutical batch records from an oral liquid manufacturing line across four formulation campaigns. The ML task is binary classification to predict whether a batch will meet final pH specification (4.5–5.5). Class balance: 41.4% approved, 58.6% failing pH spec. Source: simulated batch records from a pharmaceutical oral liquid manufacturing process.
 
 --------------------------------------------------
-DATA SOURCES AND VARIABLE ORIGIN:
+REAL-WORLD DATA SOURCES:
 
-1. FORMULATION / RECIPE SYSTEM
-Variables:
-- api_pct
-- citrate_buffer_pct
-- citric_acid_pct
-- sweetener_pct
-- preservative_pct
-
-Taken from:
-Batch formulation records and recipe management systems.
-
-Reason:
-Ingredient proportions directly determine chemical balance and final pH of the solution.
-
---------------------------------------------------
-2. WATER QUALITY / PROCESS INPUT
-Variables:
-- water_ph
-
-Taken from:
-Water treatment system and quality control measurements.
-
-Reason:
-Initial water pH significantly influences final mixture behavior and required adjustment.
+Feature               | Source System              | Instrument
+----------------------|----------------------------|--------------------------
+citric_acid_pct       | Formulation / Recipe Management System | Dispensing system — primary acidulant concentration (%)
+citrate_buffer_pct    | Formulation / Recipe Management System | Dispensing system — buffer concentration (%)
+api_pct               | Formulation / Recipe Management System | Dispensing system — active pharmaceutical ingredient (%)
+sweetener_pct         | Formulation / Recipe Management System | Dispensing system — sweetener excipient (%)
+preservative_pct      | Formulation / Recipe Management System | Dispensing system — preservative concentration (%)
+water_ph              | Water Treatment System / QC | pH meter — purified water quality at batch start
+prev_lot_ph           | Previous Lot Quality Records / Batch History | QMS — previous lot final pH measurement
+mixing_temp_c         | Mixing Equipment Control System | Temperature probe — mixing vessel temperature (°C)
+mixing_time_min       | Mixing Process Logs        | PLC timer — mixing duration (minutes)
+agitation_rpm         | Equipment Monitoring       | Tachometer / drive encoder — agitation speed (rpm)
+addition_order        | Batch Execution Records / SOPs | Batch record — ingredient addition sequence code
+lot_approved          | Quality Release Decision   | QMS / QC lab — final pH compliance flag
 
 --------------------------------------------------
-3. RAW MATERIAL HISTORY / TRACEABILITY
-Variables:
-- prev_lot_ph
+VARIABLE DESCRIPTIONS:
 
-Taken from:
-Previous lot quality records and batch history logs.
-
-Reason:
-Previous batch behavior provides insight into variability and potential drift in raw materials.
-
---------------------------------------------------
-4. MIXING PROCESS PARAMETERS
-Variables:
-- mixing_temp_c
-- mixing_time_min
-- agitation_rpm
-
-Taken from:
-Mixing equipment control systems and process monitoring logs.
-
-Reason:
-Temperature, mixing time, and agitation directly affect dissolution, reaction rate, and uniformity.
+citric_acid_pct       - Primary acidulant concentration (%); strongest pH driver. Gini importance 23.7%, permutation -24.2%.
+citrate_buffer_pct    - Buffer concentration (%); counter-lever — resists pH change. Gini importance 21.6%, permutation -17.7%.
+api_pct               - Active pharmaceutical ingredient concentration (%); excipient contribution to chemical balance.
+sweetener_pct         - Sweetener concentration (%); indirect effect on solution properties.
+preservative_pct      - Preservative concentration (%); impacts stability and chemical interactions.
+water_ph              - Purified water pH at batch start; sets the initial baseline for the mixture. Gini importance 8.4%.
+prev_lot_ph           - Previous lot final pH; captures line conditioning effects. Gini importance 9.2%.
+mixing_temp_c         - Mixing temperature (°C); affects reaction kinetics and solubility.
+mixing_time_min       - Mixing duration (min); ensures proper integration of components. Gini importance 7.5%.
+agitation_rpm         - Agitation speed (rpm); impacts mixing efficiency and uniformity.
+addition_order        - Ingredient addition sequence: 1=Buffer→Acid→API / 2=Acid→Buffer / 3=API→Buffer. Order 2 achieves only 34.6% approval vs 45.0% for order 1.
+lot_approved          - Binary classification target: 1 = final pH within 4.5–5.5 specification, 0 = failed.
 
 --------------------------------------------------
-5. PROCESS SEQUENCE CONTROL
-Variables:
-- addition_order
+FEATURE ENGINEERING:
 
-Taken from:
-Batch execution records and standard operating procedures.
-
-Reason:
-The order of ingredient addition affects chemical interactions and final stability of the mixture.
+No StandardScaler needed — Random Forest uses threshold splits, not distances. Feature importance computed via both Gini (built-in) and Permutation (test-set) methods. Train/Test split: 70/30, random_state=42. Ensemble of 300 trees.
 
 --------------------------------------------------
-6. TARGET VARIABLES (QUALITY CONTROL)
-Variables:
-- final_ph
-- lot_approved
+BUSINESS CONTEXT:
 
-Taken from:
-Final quality control measurements and release criteria.
-
-Reason:
-Final pH determines whether the batch meets specifications. Approval indicates compliance with quality standards.
-
---------------------------------------------------
-VARIABLE-BY-VARIABLE SUMMARY:
-
-api_pct
-Taken from:
-Formulation records
-Why it was included:
-Active ingredient concentration influences chemical balance.
-
-citrate_buffer_pct
-Taken from:
-Formulation system
-Why it was included:
-Buffers stabilize pH and resist variation.
-
-citric_acid_pct
-Taken from:
-Formulation system
-Why it was included:
-Directly lowers pH and drives acidity.
-
-sweetener_pct
-Taken from:
-Formulation records
-Why it was included:
-May indirectly affect solution properties.
-
-preservative_pct
-Taken from:
-Formulation records
-Why it was included:
-Impacts stability and chemical interactions.
-
-water_ph
-Taken from:
-Water quality system
-Why it was included:
-Initial condition of the base solution.
-
-prev_lot_ph
-Taken from:
-Batch history
-Why it was included:
-Captures variability and drift from previous production.
-
-mixing_temp_c
-Taken from:
-Process control system
-Why it was included:
-Affects reaction kinetics and solubility.
-
-mixing_time_min
-Taken from:
-Process logs
-Why it was included:
-Ensures proper integration of components.
-
-agitation_rpm
-Taken from:
-Equipment monitoring
-Why it was included:
-Impacts mixing efficiency and uniformity.
-
-addition_order
-Taken from:
-Batch execution records
-Why it was included:
-Sequence affects chemical interactions.
-
-final_ph
-Taken from:
-Quality control measurement
-Why it was included:
-Primary quality parameter.
-
-lot_approved
-Taken from:
-Quality release decision
-Why it was included:
-Defines whether the batch meets specifications.
-
---------------------------------------------------
-FEATURE ENGINEERING LOGIC:
-
-The dataset combines formulation chemistry, process control, and historical variability to model pH behavior.
-
-Each variable represents a controllable or measurable factor influencing final product quality.
-
---------------------------------------------------
-BUSINESS LOGIC:
-
-Final pH is not random.
-
-It is driven by formulation balance, water conditions, process parameters, and execution sequence.
-
-Understanding these relationships allows better control and fewer rejected batches.
+Used by pharmaceutical formulation and process engineers in oral liquid manufacturing. The model is consulted before synthesis begins to predict pH compliance risk and enable formulation corrections before any material is consumed — avoiding batch rejection, regulatory deviation investigations, and release schedule delays.
 
 --------------------------------------------------
 GOAL:
 
-Predict and control final pH to:
-- Reduce batch rejection
-- Improve consistency
-- Optimize formulation and mixing conditions
-- Support process standardization
-
---------------------------------------------------
-NOTE:
-
-Data originates from an industrial batch process environment, integrating formulation systems, process control data, and quality control measurements.
+Predict pH compliance before batch synthesis to reduce batch rejection, improve consistency, and support formulation optimization. Model achieved Accuracy 84.1%, AUC-ROC 0.918, Recall (Approved) 80.4%.
